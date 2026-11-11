@@ -1,0 +1,131 @@
+import AppKit
+import Foundation
+
+enum ClipError: LocalizedError {
+    case empty
+    var errorDescription: String? { "Copy some text first, then run Save Clipboard as RTF." }
+}
+
+func attributedText(rtf: Data? = nil, html: Data? = nil, plain: String? = nil) throws -> NSAttributedString {
+    // RTF retains formatting and links without needing an editor.
+    if let data = rtf,
+       let text = try? NSAttributedString(data: data, options: [.documentType: NSAttributedString.DocumentType.rtf], documentAttributes: nil),
+       !text.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return text }
+    // Web browsers usually supply HTML rather than RTF.
+    if let data = html,
+       let text = try? NSAttributedString(data: data, options: [.documentType: NSAttributedString.DocumentType.html], documentAttributes: nil),
+       !text.string.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return text }
+    guard let plain = plain,
+          !plain.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw ClipError.empty }
+    return NSAttributedString(string: plain, attributes: [.font: NSFont.systemFont(ofSize: 13)])
+}
+
+func filename(for text: String) -> String {
+    let first = text.components(separatedBy: .newlines)
+        .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        .first { !$0.isEmpty } ?? "Clipboard"
+    let forbidden = CharacterSet.controlCharacters.union(CharacterSet(charactersIn: "/:"))
+    let safe = first.unicodeScalars.map { forbidden.contains($0) ? "-" : String($0) }.joined()
+        .components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }.joined(separator: " ")
+        .trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+    // Leave ample room for the extension and collision suffix on macOS filesystems.
+    var result = ""
+    for character in safe {
+        if (result + String(character)).utf8.count > 180 { break }
+        result.append(character)
+    }
+    return result.isEmpty ? "Clipboard" : result
+}
+
+func readableRTF(_ text: NSAttributedString) throws -> Data {
+    let normalized = NSMutableAttributedString(attributedString: text)
+    let range = NSRange(location: 0, length: normalized.length)
+    normalized.enumerateAttribute(.font, in: range) { value, run, _ in
+        let font = value as? NSFont ?? NSFont.systemFont(ofSize: 18)
+        let readable = NSFontManager.shared.convert(font, toSize: max(18, font.pointSize))
+        normalized.addAttribute(.font, value: readable, range: run)
+    }
+    normalized.addAttributes([.foregroundColor: NSColor.black, .backgroundColor: NSColor.white], range: range)
+    return try normalized.data(from: range, documentAttributes: [
+        .documentType: NSAttributedString.DocumentType.rtf,
+        .backgroundColor: NSColor.white
+    ])
+}
+
+func save(_ text: NSAttributedString, in directory: URL) throws -> URL {
+    let data = try readableRTF(text)
+    let base = filename(for: text.string)
+    for index in 1...10000 {
+        let suffix = index == 1 ? "" : " (\(index))"
+        let url = directory.appendingPathComponent(base + suffix + ".rtf")
+        do {
+            try data.write(to: url, options: .withoutOverwriting)
+            return url
+        } catch let error as NSError where error.domain == NSCocoaErrorDomain && error.code == NSFileWriteFileExistsError {
+            continue
+        }
+    }
+    throw NSError(domain: "SaveClipboard", code: 1,
+                  userInfo: [NSLocalizedDescriptionKey: "Too many files with the same first line."])
+}
+
+func selfTest() throws {
+    let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: dir) }
+    let plain = try attributedText(plain: "\n  A / title: with 🐙  \nAttributed to Jane\nBody")
+    let a = try save(plain, in: dir)
+    let b = try save(plain, in: dir)
+    precondition(a.lastPathComponent == "A - title- with 🐙.rtf")
+    precondition(b.lastPathComponent == "A - title- with 🐙 (2).rtf")
+    let back = try NSAttributedString(url: a, options: [.documentType: NSAttributedString.DocumentType.rtf], documentAttributes: nil)
+    precondition(back.string == plain.string)
+    precondition((back.attribute(.font, at: 0, effectiveRange: nil) as! NSFont).pointSize >= 18)
+    let smallBold = NSAttributedString(string: "Small bold", attributes: [.font: NSFont.boldSystemFont(ofSize: 9)])
+    let bigger = try NSAttributedString(data: readableRTF(smallBold), options: [.documentType: NSAttributedString.DocumentType.rtf], documentAttributes: nil)
+    let biggerFont = bigger.attribute(.font, at: 0, effectiveRange: nil) as! NSFont
+    precondition(biggerFont.pointSize >= 18)
+    precondition(NSFontManager.shared.traits(of: biggerFont).contains(.boldFontMask))
+    print("PASS: plain text roundtrip and duplicate filenames")
+    let rich = NSAttributedString(string: "Rich title\nSource", attributes: [.foregroundColor: NSColor.white, .backgroundColor: NSColor.black, .font: NSFont.boldSystemFont(ofSize: 16), .link: URL(string: "https://example.org/source")!])
+    let richData = try rich.data(from: NSRange(location: 0, length: rich.length), documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf])
+    let richURL = try save(attributedText(rtf: richData), in: dir)
+    let richBack = try NSAttributedString(url: richURL, options: [.documentType: NSAttributedString.DocumentType.rtf], documentAttributes: nil)
+    precondition(richBack.attribute(.link, at: 0, effectiveRange: nil) != nil)
+    let foreground = (richBack.attribute(.foregroundColor, at: 0, effectiveRange: nil) as! NSColor).usingColorSpace(.deviceRGB)!
+    let background = (richBack.attribute(.backgroundColor, at: 0, effectiveRange: nil) as! NSColor).usingColorSpace(.deviceRGB)!
+    precondition(foreground.redComponent < 0.05 && background.redComponent > 0.95)
+    precondition((richBack.attribute(.font, at: 0, effectiveRange: nil) as! NSFont).pointSize == 18)
+    print("PASS: dark-mode input normalized to black on white; links and font size preserved")
+    let htmlData = Data("<html><body><p><b>HTML title</b></p><p><a href='https://example.org'>Source</a></p></body></html>".utf8)
+    let html = try attributedText(html: htmlData)
+    precondition(html.string.contains("HTML title") && html.string.contains("Source"))
+    let htmlURL = try save(html, in: dir)
+    precondition(htmlURL.pathExtension == "rtf")
+    precondition(filename(for: String(repeating: "🐙", count: 200)).utf8.count <= 180)
+    do { _ = try attributedText(); preconditionFailure("Empty clipboard should fail") }
+    catch ClipError.empty { }
+    print("PASS: plain text, attribution text, RTF links, HTML input, filename safety, Unicode, duplicate filenames, empty clipboard. No clipboard access during tests.")
+}
+
+do {
+    if CommandLine.arguments.contains("--self-test") {
+        try selfTest()
+    } else if CommandLine.arguments.count == 4 && CommandLine.arguments[1] == "--repair" {
+        let source = URL(fileURLWithPath: CommandLine.arguments[2])
+        let destination = URL(fileURLWithPath: CommandLine.arguments[3])
+        let text = try NSAttributedString(url: source, options: [.documentType: NSAttributedString.DocumentType.rtf], documentAttributes: nil)
+        try readableRTF(text).write(to: destination, options: .withoutOverwriting)
+        print(destination.path)
+    } else {
+        let destination: FileManager.SearchPathDirectory = CommandLine.arguments.contains("--downloads") ? .downloadsDirectory : .desktopDirectory
+        let directory = try FileManager.default.url(for: destination, in: .userDomainMask, appropriateFor: nil, create: false)
+        let board = NSPasteboard.general
+        let text = try attributedText(rtf: board.data(forType: .rtf), html: board.data(forType: .html), plain: board.string(forType: .string))
+        let url = try save(text, in: directory)
+        print(url.path)
+    }
+} catch {
+    fputs("Save Clipboard as RTF: \(error.localizedDescription)\n", stderr)
+    exit(1)
+}
