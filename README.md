@@ -2,7 +2,7 @@
 
 Copy text. Press a keyboard shortcut. Keep working.
 
-Two Automator Quick Actions save copied text to Desktop or Downloads without opening an editor or showing a naming dialog. The first nonblank line becomes the filename. Duplicate names get a numbered suffix.
+Two Automator Quick Actions save copied text to Desktop or Downloads without opening an editor or showing a naming dialog. The filename comes from the first nonblank line and is up to about 64 characters including `.rtf`. Long names end at a word break where possible. Duplicate names get a numbered suffix.
 
 Rich text and browser HTML retain supported formatting and links. Text colors are normalized to black on white, and small text is raised to an 18-point minimum. Larger text is preserved. This saves the formatting supplied by the copying app; it does not automatically add attribution or a source URL.
 

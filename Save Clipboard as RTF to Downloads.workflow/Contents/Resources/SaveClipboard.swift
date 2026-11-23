@@ -28,13 +28,19 @@ func filename(for text: String) -> String {
     let safe = first.unicodeScalars.map { forbidden.contains($0) ? "-" : String($0) }.joined()
         .components(separatedBy: .whitespacesAndNewlines).filter { !$0.isEmpty }.joined(separator: " ")
         .trimmingCharacters(in: CharacterSet(charactersIn: ". "))
-    // Leave ample room for the extension and collision suffix on macOS filesystems.
+    // Allow 60 characters before .rtf and leave filesystem room for Unicode and duplicate numbers.
     var result = ""
-    for character in safe {
-        if (result + String(character)).utf8.count > 180 { break }
+    for (index, character) in safe.enumerated() {
+        if index >= 60 || result.utf8.count + String(character).utf8.count > 180 {
+            if character != " ", result.last != " ", let boundary = result.lastIndex(of: " ") {
+                result = String(result[..<boundary])
+            }
+            break
+        }
         result.append(character)
     }
-    return result.isEmpty ? "Clipboard" : result
+    let stem = result.trimmingCharacters(in: CharacterSet(charactersIn: ". "))
+    return stem.isEmpty ? "Clipboard" : stem
 }
 
 func readableRTF(_ text: NSAttributedString) throws -> Data {
@@ -103,6 +109,10 @@ func selfTest() throws {
     let htmlURL = try save(html, in: dir)
     precondition(htmlURL.pathExtension == "rtf")
     precondition(filename(for: String(repeating: "🐙", count: 200)).utf8.count <= 180)
+    let sentence = String(repeating: "words ", count: 12) + "closing"
+    precondition(filename(for: sentence) == String(repeating: "words ", count: 9) + "words")
+    precondition(filename(for: String(repeating: "a", count: 55) + " longer") == String(repeating: "a", count: 55))
+    precondition(filename(for: String(repeating: "a", count: 61)).count == 60)
     do { _ = try attributedText(); preconditionFailure("Empty clipboard should fail") }
     catch ClipError.empty { }
     print("PASS: plain text, attribution text, RTF links, HTML input, filename safety, Unicode, duplicate filenames, empty clipboard. No clipboard access during tests.")
