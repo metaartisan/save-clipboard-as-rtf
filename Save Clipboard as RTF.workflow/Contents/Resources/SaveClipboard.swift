@@ -1,9 +1,11 @@
 import AppKit
 import Foundation
+import Darwin
+import UniformTypeIdentifiers
 
 enum ClipError: LocalizedError {
     case empty
-    var errorDescription: String? { "Copy some text first, then run Save Clipboard as RTF." }
+    var errorDescription: String? { "Copy some text first." }
 }
 
 func attributedText(rtf: Data? = nil, html: Data? = nil, plain: String? = nil) throws -> NSAttributedString {
@@ -58,30 +60,43 @@ func readableRTF(_ text: NSAttributedString) throws -> Data {
     ])
 }
 
-func save(_ text: NSAttributedString, in directory: URL) throws -> URL {
-    let data = try readableRTF(text)
-    let base = filename(for: text.string)
-    for index in 1...10000 {
-        let suffix = index == 1 ? "" : " (\(index))"
-        let url = directory.appendingPathComponent(base + suffix + ".rtf")
-        do {
-            try data.write(to: url, options: .withoutOverwriting)
-            return url
-        } catch let error as NSError where error.domain == NSCocoaErrorDomain && error.code == NSFileWriteFileExistsError {
-            continue
+func finderLineComment(for text: String) -> String {
+    var count = 0
+    text.enumerateLines { _, _ in count += 1 }
+    return "lines: \(count)"
+}
+
+func addFinderComment(for text: String, to file: URL) {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+    process.arguments = ["-e", """
+        on run arguments
+            set targetFile to POSIX file (item 1 of arguments) as alias
+            tell application id "com.apple.finder" to set comment of targetFile to item 2 of arguments
+            return
+        end run
+        """, file.path, finderLineComment(for: text)]
+    process.standardOutput = FileHandle.nullDevice
+    do {
+        try process.run()
+        process.waitUntilExit()
+        if process.terminationStatus != 0 {
+            fputs("ClipNote: file saved, but Finder could not set its comment.\n", stderr)
         }
+    } catch {
+        fputs("ClipNote: file saved, but Finder comment failed: \(error.localizedDescription)\n", stderr)
     }
-    throw NSError(domain: "SaveClipboard", code: 1,
-                  userInfo: [NSLocalizedDescriptionKey: "Too many files with the same first line."])
 }
 
 func selfTest() throws {
+    precondition(finderLineComment(for: "One line") == "lines: 1")
+    precondition(finderLineComment(for: "First\r\n\r\nThird\n") == "lines: 3")
     let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: dir) }
     let plain = try attributedText(plain: "\n  A / title: with 🐙  \nAttributed to Jane\nBody")
-    let a = try save(plain, in: dir)
-    let b = try save(plain, in: dir)
+    let a = try saveCapture(Capture(text: plain), as: .rtf, in: dir)
+    let b = try saveCapture(Capture(text: plain), as: .rtf, in: dir)
     precondition(a.lastPathComponent == "A - title- with 🐙.rtf")
     precondition(b.lastPathComponent == "A - title- with 🐙 (2).rtf")
     let back = try NSAttributedString(url: a, options: [.documentType: NSAttributedString.DocumentType.rtf], documentAttributes: nil)
@@ -95,7 +110,7 @@ func selfTest() throws {
     print("PASS: plain text roundtrip and duplicate filenames")
     let rich = NSAttributedString(string: "Rich title\nSource", attributes: [.foregroundColor: NSColor.white, .backgroundColor: NSColor.black, .font: NSFont.boldSystemFont(ofSize: 16), .link: URL(string: "https://example.org/source")!])
     let richData = try rich.data(from: NSRange(location: 0, length: rich.length), documentAttributes: [.documentType: NSAttributedString.DocumentType.rtf])
-    let richURL = try save(attributedText(rtf: richData), in: dir)
+    let richURL = try saveCapture(Capture(text: attributedText(rtf: richData), isRich: true), as: .rtf, in: dir)
     let richBack = try NSAttributedString(url: richURL, options: [.documentType: NSAttributedString.DocumentType.rtf], documentAttributes: nil)
     precondition(richBack.attribute(.link, at: 0, effectiveRange: nil) != nil)
     let foreground = (richBack.attribute(.foregroundColor, at: 0, effectiveRange: nil) as! NSColor).usingColorSpace(.deviceRGB)!
@@ -106,7 +121,7 @@ func selfTest() throws {
     let htmlData = Data("<html><body><p><b>HTML title</b></p><p><a href='https://example.org'>Source</a></p></body></html>".utf8)
     let html = try attributedText(html: htmlData)
     precondition(html.string.contains("HTML title") && html.string.contains("Source"))
-    let htmlURL = try save(html, in: dir)
+    let htmlURL = try saveCapture(Capture(text: html, isRich: true), as: .rtf, in: dir)
     precondition(htmlURL.pathExtension == "rtf")
     precondition(filename(for: String(repeating: "🐙", count: 200)).utf8.count <= 180)
     let sentence = String(repeating: "words ", count: 12) + "closing"
@@ -118,6 +133,124 @@ func selfTest() throws {
     print("PASS: plain text, attribution text, RTF links, HTML input, filename safety, Unicode, duplicate filenames, empty clipboard. No clipboard access during tests.")
 }
 
+enum NoteFormat: String {
+    case txt, md, rtf, rtfd
+
+    var title: String { self == .md ? "Markdown" : rawValue.uppercased() }
+}
+
+enum CaptureError: LocalizedError {
+    case destination, clipboard, unsupportedFormat
+
+    var errorDescription: String? {
+        switch self {
+        case .destination: "Select one folder or file in Finder."
+        case .clipboard: "Copy text or an image first."
+        case .unsupportedFormat: "That format is unavailable for this clip."
+        }
+    }
+}
+
+struct Capture {
+    var text: NSAttributedString?
+    var image: Data?
+    var isRich: Bool
+
+    init(text: NSAttributedString? = nil, image: Data? = nil, isRich: Bool = false) {
+        self.text = text
+        self.image = image
+        self.isRich = isRich
+    }
+
+    init(clipboard: NSPasteboard) {
+        let plain = clipboard.string(forType: .string)
+        let rich = clipboard.data(forType: .rtfd).flatMap {
+            try? NSAttributedString(data: $0, options: [.documentType: NSAttributedString.DocumentType.rtfd], documentAttributes: nil)
+        } ?? (try? attributedText(rtf: clipboard.data(forType: .rtf), html: clipboard.data(forType: .html)))
+        text = rich ?? (try? attributedText(plain: plain))
+        isRich = rich != nil
+        if !hasAttachments {
+            let preferred: [NSPasteboard.PasteboardType] = [.png, .tiff]
+            let otherImages = (clipboard.types ?? []).filter {
+                !preferred.contains($0) && UTType($0.rawValue)?.conforms(to: .image) == true
+            }
+            image = (preferred + otherImages).lazy.compactMap { type -> Data? in
+                guard let data = clipboard.data(forType: type),
+                      let bitmap = NSBitmapImageRep(data: data) else { return nil }
+                return type == .png ? data : bitmap.representation(using: .png, properties: [:])
+            }.first
+        }
+    }
+
+    private var hasAttachments: Bool {
+        guard let text else { return false }
+        return text.containsAttachments(in: NSRange(location: 0, length: text.length))
+    }
+
+    var plain: String { text?.string.replacingOccurrences(of: "\u{FFFC}", with: "") ?? "" }
+
+    var formats: [NoteFormat] {
+        if image != nil || hasAttachments { return [.rtfd] }
+        if plain.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return [] }
+        return isRich ? [.rtf, .md, .txt] : [.md, .txt, .rtf]
+    }
+
+    var kind: String {
+        if formats.first == .rtfd {
+            return plain.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Image" : "Text + image"
+        }
+        return isRich ? "Formatted text" : "Plain text"
+    }
+
+    func document(as format: NoteFormat) throws -> FileWrapper {
+        guard formats.contains(format) else { throw CaptureError.unsupportedFormat }
+        switch format {
+        case .txt, .md:
+            return FileWrapper(regularFileWithContents: Data(plain.utf8))
+        case .rtf:
+            return FileWrapper(regularFileWithContents: try readableRTF(text ?? NSAttributedString(string: plain)))
+        case .rtfd:
+            let rich = NSMutableAttributedString(attributedString: text ?? NSAttributedString(string: ""))
+            if let image {
+                if rich.length > 0 { rich.append(NSAttributedString(string: "\n\n")) }
+                let file = FileWrapper(regularFileWithContents: image)
+                file.preferredFilename = "Clipboard.png"
+                rich.append(NSAttributedString(attachment: NSTextAttachment(fileWrapper: file)))
+            }
+            return try rich.fileWrapper(from: NSRange(location: 0, length: rich.length), documentAttributes: [
+                .documentType: NSAttributedString.DocumentType.rtfd
+            ])
+        }
+    }
+}
+
+func saveCapture(_ capture: Capture, as format: NoteFormat, in directory: URL) throws -> URL {
+    let staged = directory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+    try FileManager.default.createDirectory(at: staged, withIntermediateDirectories: false)
+    defer { try? FileManager.default.removeItem(at: staged) }
+    let temporary = staged.appendingPathComponent("note.\(format.rawValue)")
+    try capture.document(as: format).write(to: temporary, options: [], originalContentsURL: nil)
+
+    let base: String
+    if capture.plain.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+        let stamp = DateFormatter()
+        stamp.locale = Locale(identifier: "en_US_POSIX")
+        stamp.dateFormat = "yy.MM.dd.HH.mm.ss"
+        base = "Untitled." + stamp.string(from: Date())
+    } else {
+        base = filename(for: capture.plain)
+    }
+    for index in 1...10000 {
+        let suffix = index == 1 ? "" : " (\(index))"
+        let url = directory.appendingPathComponent("\(base)\(suffix).\(format.rawValue)")
+        // Rename on the same volume and reserve the name without replacing an existing note.
+        if renamex_np(temporary.path, url.path, UInt32(RENAME_EXCL)) == 0 { return url }
+        if errno != EEXIST { throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO) }
+    }
+    throw CocoaError(.fileWriteFileExists)
+}
+
+#if !CLIPNOTES_FINDER
 do {
     if CommandLine.arguments.contains("--self-test") {
         try selfTest()
@@ -130,12 +263,14 @@ do {
     } else {
         let destination: FileManager.SearchPathDirectory = CommandLine.arguments.contains("--downloads") ? .downloadsDirectory : .desktopDirectory
         let directory = try FileManager.default.url(for: destination, in: .userDomainMask, appropriateFor: nil, create: false)
-        let board = NSPasteboard.general
-        let text = try attributedText(rtf: board.data(forType: .rtf), html: board.data(forType: .html), plain: board.string(forType: .string))
-        let url = try save(text, in: directory)
+        let capture = Capture(clipboard: .general)
+        guard let format = capture.formats.first else { throw CaptureError.clipboard }
+        let url = try saveCapture(capture, as: format, in: directory)
+        if !capture.plain.isEmpty { addFinderComment(for: capture.plain, to: url) }
         print(url.path)
     }
 } catch {
-    fputs("Save Clipboard as RTF: \(error.localizedDescription)\n", stderr)
+    fputs("ClipNote: \(error.localizedDescription)\n", stderr)
     exit(1)
 }
+#endif
