@@ -1,8 +1,8 @@
-# ClipNotes
+# SaveClipNotes
 
-**See it. Select it. Copy it. Hit the hotkey.**
+**Save the clip. Keep going. The file is yours.**
 
-ClipNotes saves the clipboard as a file you can open, move, and rename later.
+Copy text or an image, then hit the hotkey. SaveClipNotes puts a file on your Desktop that you can open, move, or rename whenever you like.
 
 | Where you start | What happens |
 | --- | --- |

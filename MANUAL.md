@@ -1,4 +1,6 @@
-# ClipNotes manual
+# SaveClipNotes manual
+
+**Save the clip. Keep going. The file is yours.**
 
 Use the hotkey to save to the Desktop while you’re still in the app you copied from. Use Finder’s Quick Action when you already know where the clip belongs.
 
@@ -32,7 +34,7 @@ RTF makes dark backgrounds white, raises small text to an 18-point minimum, and 
 
 ## Clipboard privacy
 
-ClipNotes reads the clipboard when you invoke a save. It keeps no clipboard history. The macOS importer can load referenced resources when it processes copied HTML.
+SaveClipNotes reads the clipboard when you invoke a save. It keeps no clipboard history. The macOS importer can load referenced resources when it processes copied HTML.
 
 ## Find and remove captures
 
