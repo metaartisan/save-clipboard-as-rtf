@@ -1,0 +1,36 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "Save Clip with SaveClipNote": {
+      "comment": "macOS Services menu title. The key must match the app’s NSServices menu title.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clip mit SaveClipNote sichern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardar recorte con SaveClipNote"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enregistrer l’extrait avec SaveClipNote"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 SaveClipNote 保存剪辑"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

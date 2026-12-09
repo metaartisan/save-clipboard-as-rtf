@@ -45,12 +45,21 @@ func testFinderCapture() throws {
             precondition(output.string == text.string && output.attribute(.link, at: 0, effectiveRange: nil) != nil)
         }
     }
-    let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 2, pixelsHigh: 2,
-                                  bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
-                                  colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
-    bitmap.setColor(.red, atX: 0, y: 0)
-    let image = Capture(image: bitmap.representation(using: .png, properties: [:])!)
+    func testPNG(transparent: Bool) -> Data {
+        let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 2, pixelsHigh: 2,
+                                      bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                      colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+        let pixels = bitmap.bitmapData!
+        pixels.initialize(repeating: 255, count: bitmap.bytesPerRow * bitmap.pixelsHigh)
+        if transparent {
+            for index in 0..<4 { pixels[index] = 0 }
+        }
+        return bitmap.representation(using: .png, properties: [:])!
+    }
+    let image = Capture(image: testPNG(transparent: false))
     let package = try saveCapture(image, as: .rtfd, in: directory)
+    let jpeg = try Data(contentsOf: package.appendingPathComponent("Clipboard.jpg"))
+    precondition(jpeg.starts(with: [0xff, 0xd8, 0xff]))
     let attachments = try NSAttributedString(url: package, options: [.documentType: NSAttributedString.DocumentType.rtfd], documentAttributes: nil)
     precondition(attachments.containsAttachments(in: NSRange(location: 0, length: attachments.length)))
     precondition(image.formats == [.rtfd])
@@ -58,6 +67,10 @@ func testFinderCapture() throws {
     let mixed = Capture(text: text, image: image.image, isRich: true)
     let mixedURL = try saveCapture(mixed, as: .rtfd, in: directory)
     precondition(mixedURL.lastPathComponent == "Example.rtfd")
+    let transparent = testPNG(transparent: true)
+    let transparentPackage = try saveCapture(Capture(image: transparent), as: .rtfd, in: directory)
+    let savedPNG = try Data(contentsOf: transparentPackage.appendingPathComponent("Clipboard.png"))
+    precondition(savedPNG == transparent)
     let board = NSPasteboard.withUniqueName()
     defer { board.releaseGlobally() }
     board.setString("Plain clip\nFull body", forType: .string)

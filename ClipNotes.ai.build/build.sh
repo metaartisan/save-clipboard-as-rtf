@@ -12,7 +12,9 @@ workflows=(
 
 for index in "${!workflows[@]}"; do
   resources="$project_dir/${workflows[$index]}/Contents/Resources"
-  /usr/bin/xcrun swiftc -module-cache-path "$build_dir/cache" \
+  flags=()
+  if [[ $index == 0 ]]; then flags=(-parse-as-library); fi
+  /usr/bin/xcrun swiftc -module-cache-path "$build_dir/cache" ${flags[@]+"${flags[@]}"} \
     "$resources/SaveClipboard.swift" -o "$build_dir/clipnotes-$index"
   "$build_dir/clipnotes-$index" --self-test
 done

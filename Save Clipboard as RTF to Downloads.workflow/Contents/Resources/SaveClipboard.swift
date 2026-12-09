@@ -75,7 +75,37 @@ func save(_ text: NSAttributedString, in directory: URL) throws -> URL {
                   userInfo: [NSLocalizedDescriptionKey: "Too many files with the same first line."])
 }
 
+func finderLineComment(for text: String) -> String {
+    var count = 0
+    text.enumerateLines { _, _ in count += 1 }
+    return "lines: \(count)"
+}
+
+func addFinderComment(for text: String, to file: URL) {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/usr/bin/osascript")
+    process.arguments = ["-e", """
+        on run arguments
+            set targetFile to POSIX file (item 1 of arguments) as alias
+            tell application id "com.apple.finder" to set comment of targetFile to item 2 of arguments
+            return
+        end run
+        """, file.path, finderLineComment(for: text)]
+    process.standardOutput = FileHandle.nullDevice
+    do {
+        try process.run()
+        process.waitUntilExit()
+        if process.terminationStatus != 0 {
+            fputs("Save Clipboard as RTF: file saved, but Finder could not set its comment.\n", stderr)
+        }
+    } catch {
+        fputs("Save Clipboard as RTF: file saved, but Finder comment failed: \(error.localizedDescription)\n", stderr)
+    }
+}
+
 func selfTest() throws {
+    precondition(finderLineComment(for: "One line") == "lines: 1")
+    precondition(finderLineComment(for: "First\r\n\r\nThird\n") == "lines: 3")
     let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: dir) }
@@ -118,6 +148,7 @@ func selfTest() throws {
     print("PASS: plain text, attribution text, RTF links, HTML input, filename safety, Unicode, duplicate filenames, empty clipboard. No clipboard access during tests.")
 }
 
+#if !CLIPNOTES_FINDER
 do {
     if CommandLine.arguments.contains("--self-test") {
         try selfTest()
@@ -133,9 +164,11 @@ do {
         let board = NSPasteboard.general
         let text = try attributedText(rtf: board.data(forType: .rtf), html: board.data(forType: .html), plain: board.string(forType: .string))
         let url = try save(text, in: directory)
+        addFinderComment(for: text.string, to: url)
         print(url.path)
     }
 } catch {
     fputs("Save Clipboard as RTF: \(error.localizedDescription)\n", stderr)
     exit(1)
 }
+#endif

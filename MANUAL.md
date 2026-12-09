@@ -1,45 +1,69 @@
-# SaveClipNotes manual
+# SaveClipNote manual
 
-**Save the clip. Keep going. The file is yours.**
+**See it. Select it. Copy it. Hotkey to save.**
 
-Use the hotkey to save to the Desktop while you’re still in the app you copied from. Use Finder’s Quick Action when you already know where the clip belongs.
+Most things you copy just need a place where you can find them if you need them later. Save to a file while you’re still in the app you copied from. Use Finder to preview, group, or move your clips when you come back to them.
 
-## Install
+## Set up the app
 
-The supplied workflow helpers target Apple silicon. They have been tested on macOS 27. The current build is unsigned for distribution and has yet to be notarized.
+1. When SaveClipNote first opens, click **Select Folder**. Select Desktop or another folder, then click **Use This Folder** to grant access. If you cancel the prompt, use **Change Folder…** in Settings when you’re ready.
+2. Copy text or an image and press **⌃⌥⌘S**, the default hotkey. Use **Change…** to record a different shortcut.
+3. In Finder, select the saved clip and press **Space** for Quick Look. TextEdit opens RTF and RTFD files for editing.
 
-1. [Download the current workflows](https://github.com/metaartisan/save-clipboard-as-rtf/archive/refs/heads/main.zip) and unzip the download. In Finder, choose **Go → Go to Folder** and enter `~/Library/Services`. Create the Services folder if needed.
-2. Copy **ClipNotes.workflow** into Services for the Finder action. For shortcuts, also copy **Save Clipboard as RTF.workflow** for Desktop and **Save Clipboard as RTF to Downloads.workflow** for Downloads. Keep the workflow names as supplied.
-3. In Finder, Control-click a file or folder and look under **Quick Actions**. If ClipNotes is hidden, choose **Customize** and enable it.
-4. To assign a shortcut, open **System Settings → Keyboard → Keyboard Shortcuts → Services**. Assign **⌃⌥⌘S** to **Save Clipboard as RTF** if you want the Desktop shortcut. Give the Downloads action a different shortcut if you use both.
+![Hotkey, destination folder, and optional menu bar controls](SaveClipNote.site/assets/hotkey-folder.png)
 
-## Save to a Finder selection
+Start with one destination, such as Desktop. If you want to collect a batch for a project, drop its folder from Finder onto **Save to**, or use the folder picker. That folder stays active until you change it again.
 
-1. Copy the text or image you want to keep.
-2. In Finder, select one folder to save inside it, or one file to save beside it.
-3. Control-click the selection and choose **Quick Actions → ClipNotes**.
-4. The **ClipNote** dialog shows what’s on the clipboard, the destination, and the available formats.
+A green checkmark shows when a section is set. Click the header to collapse it. If a shortcut is unavailable, choose a different one or remove its assignment in macOS Services.
 
-| Clipboard contents | Available formats |
+## Other ways to save
+
+- **Click the app icon inside Settings.** SaveClipNote saves the clipboard and briefly shows the filename and destination.
+- **Control-click the Dock icon.** Choose a save format from the menu.
+- **Enable Show SaveClipNote in menu bar.** The clipboard menu starts hidden. Once enabled, it offers the same three formats and a **Quit** command.
+- **Drag selected text onto the SaveClipNote app icon.** The app saves the selection delivered by macOS. The source app needs to support dragging a selection.
+
+![The SaveClipNote menu bar menu with default, Markdown, and Text commands](SaveClipNote.site/assets/menu-bar.png)
+![The SaveClipNote Dock menu with the same save commands](SaveClipNote.site/assets/dock-menu.png)
+
+| Menu command | File |
 | --- | --- |
-| Plain text | Markdown (.md), TXT, RTF |
-| Formatted text | RTF, Markdown, TXT |
-| Image or text with an image | RTFD |
+| **SaveClipNote** | Text becomes `.rtf`. Images and clips with attachments become `.rtfd`. |
+| **SaveClipNote as Markdown** | Writes `.md`. Rich text can carry over bold, italic, and links. |
+| **SaveClipNote as Text** | Writes plain `.txt`. |
 
-## Save straight to the Desktop
+Markdown and Text save only the text portion of a mixed clip. Use the default for images. RTF keeps supported links supplied by the source app and uses a minimum text size of 18 points.
 
-**Select → copy → ⌃⌥⌘S → keep reading.** The Desktop action chooses Markdown for plain text, RTF for formatted text, and RTFD for images. A Markdown capture contains the original clipboard text. The Desktop action also tries to add a line count as a Finder comment for text captures. The Downloads action saves copied text as RTF.
+## File naming
 
-RTF makes dark backgrounds white, raises small text to an 18-point minimum, and retains supported links supplied by the copying app. Include any source link you want to keep when you copy.
+Text clips use the first nonblank line of the copied text for the filename. For an image-only clip, expect a timestamped name such as `Untitled.26.12.07.09.41.48.rtfd`. Repeated names get a numbered suffix.
+
+Under **File naming**, turn on **Prefix** or **Postfix**. Choose **Custom**, **Date**, or **Date & Time** from the menu beside each field. Dots separate the filename parts. The preview holds its sample time steady, and the saved name uses the Mac’s local time at capture.
+
+![File naming with a date and time prefix, a ClipNote postfix, and a filename preview](SaveClipNote.site/assets/file-naming.png)
+
+### Give related clips something in common
+
+A shared prefix groups clips when you sort by **Name** in Finder. A postfix keeps the copied words at the front of the filename and adds context at the end.
+
+| What would help you find it? | Example |
+| --- | --- |
+| **Today’s bucket**. Use a Date prefix to group clips from the same day. A Date & Time postfix shows when you saved each one. | `26.12.08.Meeting notes.rtf` |
+| **Source site**. Enter a short site label as a custom prefix or postfix. | `Setup guide.Apple.rtf` |
+| **Current project**. Set a project prefix once for a run of related clips. | `Project Atlas.Draft outline.rtf` |
+
+## Watch & Notify
+
+Desktop is selected by default. Start with a folder where a new-file signal would help. For example, watch a project’s export folder if you want to know when another app writes a file there. You can enable Downloads or Documents, or drop a folder onto **Folders to watch** and confirm with **Watch Folder**. Click **Remove** beside an added folder to stop watching it. The app watches for new files at the top level.
+
+Choose a built-in sound or import one. **Beep volume** adjusts the app’s sound independently of system volume. For banners, turn on **Show a notification** and grant macOS notification permission. Watchers run while SaveClipNote is open.
+
+![Watch & Notify with folder access, beep, sound, volume, and banner controls](SaveClipNote.site/assets/watch-notify.png)
 
 ## Clipboard privacy
 
-SaveClipNotes reads the clipboard when you invoke a save. It keeps no clipboard history. The macOS importer can load referenced resources when it processes copied HTML.
+SaveClipNote saves only when you invoke a capture and keeps no clipboard history. Files are written to your chosen folder. Folder watching uses access you grant.
 
-## Find and remove captures
+## Support
 
-Text notes take their name from the first nonblank line. An image-only capture uses a name like `Untitled.26.12.03.08.37.50.rtfd`. Duplicate names get a numbered suffix. Sort by **Date Added** in Finder to see the latest captures together.
-
-Select a capture in Finder and press **Space** to try Quick Look. Finder’s Paste command can create a `.textClipping` whose preview shows only an icon and file details. Use the hotkey or the ClipNotes Quick Action to save a document you can open in a text editor. TextEdit opens both `.rtf` and `.rtfd`. [Apple’s Quick Look guide](https://support.apple.com/guide/mac-help/mh14119/mac)
-
-To uninstall, move the installed ClipNotes workflows from `~/Library/Services` to the Trash and remove any shortcuts you assigned.
+For assistance, bug reports, or feature requests, email [SaveClipNote.support@metatheory.com](mailto:SaveClipNote.support@metatheory.com). The app’s **Help** menu opens the website, privacy policy, and support page.

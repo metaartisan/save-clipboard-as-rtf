@@ -1,0 +1,96 @@
+name: SaveClipNote
+options:
+  deploymentTarget:
+    macOS: "14.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+targets:
+  SaveClipNote:
+    type: application
+    platform: macOS
+    sources:
+      - Sources
+      - path: ../Save Clipboard as RTF.workflow/Contents/Resources/SaveClipboard.swift
+        buildPhase: sources
+      - path: Resources/SaveClipNote-icon-512-v3.png
+        buildPhase: resources
+      - path: Resources/Assets.xcassets
+      - path: Resources/Localizable.xcstrings
+      - path: Resources/ServicesMenu.xcstrings
+      - path: Resources/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    info:
+      path: Resources/Info.plist
+      properties:
+        CFBundleDisplayName: SaveClipNote
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: SAVECLIPNOTE_BUILD_NUMBER
+        LSApplicationCategoryType: public.app-category.productivity
+        NSServices:
+          - NSMessage: saveDroppedClip
+            NSPortName: $(PRODUCT_NAME)
+            NSMenuItem:
+              default: Save Clip with $(PRODUCT_NAME)
+            NSRequiredContext: {}
+            NSSendTypes:
+              - NSStringPboardType
+              - public.utf8-plain-text
+              - public.rtf
+              - com.apple.flat-rtfd
+              - public.html
+              - public.png
+              - public.tiff
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.metatheory.SaveClipNote
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        MARKETING_VERSION: "1.0.25"
+        SAVECLIPNOTE_BUILD_NUMBER_FLOOR: "1"
+        INFOPLIST_PREPROCESS: YES
+        INFOPLIST_PREFIX_HEADER: $(DERIVED_FILE_DIR)/SaveClipNoteBuildNumber.h
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) CLIPNOTES_FINDER"
+        ENABLE_APP_SANDBOX: YES
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_ENTITLEMENTS: Resources/SaveClipNote.entitlements
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    preBuildScripts:
+      - name: Assign build number
+        script: /usr/bin/python3 "$SRCROOT/../script/bump_build_number.py" "$SCRIPT_OUTPUT_FILE_0" "$SAVECLIPNOTE_BUILD_NUMBER_FLOOR" "$CONFIGURATION"
+        basedOnDependencyAnalysis: false
+        inputFiles:
+          - $(SRCROOT)/../script/bump_build_number.py
+        outputFiles:
+          - $(DERIVED_FILE_DIR)/SaveClipNoteBuildNumber.h
+    postBuildScripts:
+      - name: Package Quick Actions for export
+        script: /bin/bash "$SRCROOT/../script/package_workflows.sh" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/SaveClipNote-Quick-Actions.zip"
+        inputFiles:
+          - $(SRCROOT)/../script/package_workflows.sh
+          - $(SRCROOT)/../MANUAL.md
+          - $(SRCROOT)/../SaveClipNote.site/assets/settings.png
+          - $(SRCROOT)/../SaveClipNote.site/assets/hotkey-folder.png
+          - $(SRCROOT)/../SaveClipNote.site/assets/file-naming.png
+          - $(SRCROOT)/../SaveClipNote.site/assets/quick-actions.png
+          - $(SRCROOT)/../SaveClipNote.site/assets/watch-notify.png
+          - $(SRCROOT)/../SaveClipNote.site/assets/menu-bar.png
+          - $(SRCROOT)/../SaveClipNote.site/assets/dock-menu.png
+          - $(SRCROOT)/../SaveClipNote.site/assets/icon.png
+          - $(SRCROOT)/../LICENSE
+          - $(SRCROOT)/../LICENSE-MIT
+          - $(SRCROOT)/../LICENSE-APACHE
+          - $(SRCROOT)/../ClipNotes.workflow/Contents/Info.plist
+          - $(SRCROOT)/../ClipNotes.workflow/Contents/document.wflow
+          - $(SRCROOT)/../ClipNotes.workflow/Contents/Resources/clipnotes-finder
+          - $(SRCROOT)/../ClipNotes.workflow/Contents/Resources/main.swift
+          - $(SRCROOT)/../Save Clipboard as RTF.workflow/Contents/Info.plist
+          - $(SRCROOT)/../Save Clipboard as RTF.workflow/Contents/document.wflow
+          - $(SRCROOT)/../Save Clipboard as RTF.workflow/Contents/Resources/save-clipboard-rtf
+          - $(SRCROOT)/../Save Clipboard as RTF.workflow/Contents/Resources/SaveClipboard.swift
+          - $(SRCROOT)/../Save Clipboard as RTF to Downloads.workflow/Contents/Info.plist
+          - $(SRCROOT)/../Save Clipboard as RTF to Downloads.workflow/Contents/document.wflow
+          - $(SRCROOT)/../Save Clipboard as RTF to Downloads.workflow/Contents/Resources/save-clipboard-rtf
+          - $(SRCROOT)/../Save Clipboard as RTF to Downloads.workflow/Contents/Resources/SaveClipboard.swift
+        outputFiles:
+          - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/SaveClipNote-Quick-Actions.zip

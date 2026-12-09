@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SaveClipNote for Mac — Save the clip. Keep reading.</title>
+    <meta name="description" content="Save clipboard text and images to a file with a Mac hotkey. Name clips from the selected words, preview them in Finder, and sort them later.">
+    <meta name="theme-color" content="#f1f3ff">
+    <link rel="icon" href="assets/icon.png" type="image/png">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="site-header">
+        <nav class="wrap navigation" aria-label="Main navigation">
+            <a class="brand" href="#">
+                <img src="assets/icon.png" width="36" height="36" alt="">
+                <span class="brand-label">
+                    SaveClipNote
+                    <span class="brand-credit">by 1AlgorithmicArtisan</span>
+                </span>
+            </a>
+            <div class="nav-links">
+                <a href="#capture">Capture</a>
+                <a href="#organize">Organize</a>
+                <a href="#watch">Watch &amp; Notify</a>
+                <a href="#support">Support</a>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <section class="hero wrap" aria-labelledby="hero-title">
+            <div class="hero-copy">
+                <h1 id="hero-title">Save the clip.<br>Keep reading.</h1>
+                <p class="lead"><strong>See it. Select it. Copy it. Hotkey to save.</strong></p>
+                <p>Most things you copy just need a place where you can find them later. Save to a file without switching apps. Press Space in Finder to preview it when you need it.</p>
+                <div class="actions">
+                    <a class="primary" href="#capture">See how it works</a>
+                    <a class="secondary" href="https://github.com/metaartisan/SaveClipNote">View GitHub project</a>
+                </div>
+                <p class="availability">macOS 14 or later · Free and open source · $0.99 Mac App Store edition in review</p>
+            </div>
+            <figure class="hero-shot">
+                <div class="settings-slices">
+                    <img src="assets/hotkey-folder.png" width="462" height="185" alt="Hotkey and destination folder settings">
+                    <img src="assets/file-naming.png" width="462" height="163" alt="Filename prefix and postfix settings">
+                </div>
+                <img src="assets/watch-notify.png" width="460" height="428" alt="Watch &amp; Notify settings">
+            </figure>
+        </section>
+
+        <section class="feature wrap" id="capture" aria-labelledby="capture-title">
+            <div class="feature-copy">
+                <h2 id="capture-title">Choose a folder once.<br>Save with one hotkey.</h2>
+                <p>On first launch, click <strong>Select Folder</strong>, pick Desktop or another folder, then click <strong>Use This Folder</strong> to grant access. Copy something and press the default hotkey <kbd aria-label="Control Option Command S">⌃⌥⌘S</kbd>.</p>
+                <p>Collecting clips for one project? Drop its folder from Finder onto <strong>Save to</strong> in Settings. Text saves as <code>.rtf</code>. Clips with images or attachments save as <code>.rtfd</code>.</p>
+            </div>
+            <div class="settings-slices">
+                <img src="assets/hotkey-folder.png" width="462" height="185" loading="lazy" alt="Hotkey and destination folder settings, including the optional menu bar checkbox">
+                <img src="assets/file-naming.png" width="462" height="163" loading="lazy" alt="File naming settings showing a date and time prefix, a ClipNote postfix, and the resulting filename">
+            </div>
+        </section>
+
+        <section class="info-section wrap" id="organize" aria-labelledby="organize-title">
+            <h2 id="organize-title">Find the clip when you need it</h2>
+            <p>SaveClipNote names each text clip from the words you copied. A common prefix groups related clips when you sort by Name in Finder. A postfix adds context after the copied words.</p>
+            <p><strong>Today’s bucket.</strong> Use a Date prefix to group the day’s clips. Add Date &amp; Time as a postfix if the exact capture time matters.</p>
+            <p><strong>Source site.</strong> Add a short site label so you can tell where you found it. <code>Setup guide.Apple.rtf</code></p>
+            <p><strong>Current project.</strong> Set one prefix for a batch of related clips. <code>Project Atlas.Draft outline.rtf</code></p>
+        </section>
+
+        <section class="feature wrap menus" aria-labelledby="menus-title">
+            <div class="menu-slices">
+                <figure>
+                    <figcaption>Menu bar</figcaption>
+                    <img src="assets/menu-bar.png" width="212" height="119" loading="lazy" alt="SaveClipNote, SaveClipNote as Markdown, SaveClipNote as Text, and Quit">
+                </figure>
+                <figure>
+                    <figcaption>Dock</figcaption>
+                    <img src="assets/dock-menu.png" width="258" height="206" loading="lazy" alt="Dock menu showing SaveClipNote, Markdown, and Text above the standard macOS commands">
+                </figure>
+            </div>
+            <div class="feature-copy">
+                <h2 id="menus-title">Save from the Dock or menu bar</h2>
+                <p>Control-click the Dock icon or turn on <strong>Show SaveClipNote in menu bar</strong>. Both menus offer the default rich-text save, Markdown with basic formatting and links, and plain text.</p>
+                <p>You can also click the icon in Settings to save the clipboard, or drag a selection onto the app icon when your source app supports it.</p>
+            </div>
+        </section>
+
+        <section class="watch-band" id="watch" aria-labelledby="watch-title">
+            <div class="feature wrap">
+                <div class="feature-copy">
+                    <h2 id="watch-title">Watch &amp; Notify</h2>
+                    <p>Get a beep or a macOS banner when a new file lands in a folder you watch. Start with one folder where a signal would help. A project’s export folder might be useful if you’re waiting for a file from another app.</p>
+                    <p>Drop a folder onto <strong>Folders to watch</strong> and confirm with <strong>Watch Folder</strong>. Click <strong>Remove</strong> beside an added folder to stop watching it.</p>
+                </div>
+                <img class="watch-shot" src="assets/watch-notify.png" width="460" height="428" loading="lazy" alt="Watch &amp; Notify panel with folders, a sound picker, volume slider, and notifications">
+            </div>
+        </section>
+
+        <section class="info-section wrap" id="privacy" aria-labelledby="privacy-title">
+            <h2 id="privacy-title">Privacy Policy</h2>
+            <p>SaveClipNote reads the clipboard when you invoke a save and keeps no clipboard history. Captures go to your chosen folder. Folder watching uses access you grant.</p>
+        </section>
+        <section class="info-section wrap" id="support" aria-labelledby="support-title">
+            <h2 id="support-title">Support</h2>
+            <p>For assistance, bug reports, or feature requests, email
+                <a href="mailto:SaveClipNote.support@metatheory.com">SaveClipNote.support@metatheory.com</a>.
+            </p>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="wrap footer-links">
+            <strong>SaveClipNote</strong>
+            <a href="https://github.com/metaartisan/SaveClipNote">GitHub</a>
+            <a href="https://github.com/metaartisan/SaveClipNote/blob/main/LICENSE">Code licenses (MIT or Apache 2.0)</a>
+            <a href="#privacy">Privacy Policy</a>
+            <a href="#support">Support</a>
+        </div>
+        <p class="wrap">SaveClipNote site content by 1AlgorithmicArtisan is licensed under
+            <a rel="license" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+        </p>
+    </footer>
+</body>
+</html>
